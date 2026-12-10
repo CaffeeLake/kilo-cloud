@@ -693,8 +693,12 @@ async function resolveConnectedGitLabSource(
     validateOpenGitLabMergeRequest(mergeRequest);
     if (
       mergeRequest.iid !== parsed.mrIid ||
-      mergeRequest.web_url !==
-        buildGitLabMergeRequestUrl(access.instanceUrl, access.projectPath, parsed.mrIid)
+      !gitLabMergeRequestWebUrlMatches({
+        webUrl: mergeRequest.web_url,
+        instanceUrl: access.instanceUrl,
+        projectPath: access.projectPath,
+        mrIid: parsed.mrIid,
+      })
     ) {
       throw new TRPCError({
         code: 'BAD_GATEWAY',
@@ -817,6 +821,25 @@ function parseGitHubPullRequestUrl(url: string): ParsedGitHubPullRequestUrl {
     repo: segments[1],
     prNumber: parsePositiveInteger(segments[3], 'pull request number'),
   };
+}
+
+function gitLabMergeRequestWebUrlMatches(params: {
+  webUrl: string;
+  instanceUrl: string;
+  projectPath: string;
+  mrIid: number;
+}): boolean {
+  let actual: URL;
+  try {
+    actual = new URL(params.webUrl);
+  } catch {
+    return false;
+  }
+
+  const expectedPath = new URL(
+    buildGitLabMergeRequestUrl(params.instanceUrl, params.projectPath, params.mrIid)
+  ).pathname;
+  return actual.pathname.toLowerCase() === expectedPath.toLowerCase();
 }
 
 function parseGitLabMergeRequestUrl(url: string): ParsedGitLabMergeRequestUrl {

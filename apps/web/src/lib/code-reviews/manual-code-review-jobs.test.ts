@@ -451,6 +451,20 @@ describe('createManualCodeReviewJob connected GitLab source', () => {
     expect(mockCreateCodeReview).not.toHaveBeenCalled();
   });
 
+  it('accepts a merge request when GitLab web_url host differs from the API instance host', async () => {
+    mockFetchGitLabMergeRequest.mockResolvedValueOnce(
+      mergeRequest({
+        web_url: `https://gitlab.public.example/${PROJECT_PATH}/-/merge_requests/7`,
+      })
+    );
+
+    await expect(
+      createManualCodeReviewJob({ owner: OWNER, input: gitlabJob(MR_URL) })
+    ).resolves.toEqual({ reviewId: 'review-gitlab', outputMode: 'provider' });
+
+    expect(mockCreateCodeReview).toHaveBeenCalled();
+  });
+
   it('leaves the provider repository id null when the provider omits the target project', async () => {
     mockFetchGitLabMergeRequest.mockResolvedValue(mergeRequest({ target_project_id: undefined }));
 
